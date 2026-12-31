@@ -1,0 +1,78 @@
+{
+  "name": "grande-hotel",
+  "productName": "Grande Hotel",
+  "version": "1.0.0",
+  "description": "Simulador de gestão hoteleira para Windows",
+  "author": "Grande Hotel",
+  "private": true,
+  "type": "module",
+  "main": "dist/desktop/main.cjs",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test app3/test/*.test.ts",
+    "build:app1": "vite build app1",
+    "build:app2": "vite build app2",
+    "build:app3": "esbuild app3/src/main.ts --bundle --platform=node --format=cjs --outfile=dist/app3/main.cjs",
+    "build:desktop": "esbuild desktop/main.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist/desktop/main.cjs",
+    "build": "npm run build:app1 && npm run build:app2 && npm run build:app3 && npm run build:desktop",
+    "start": "npm run build && node dist/app3/main.cjs",
+    "desktop": "npm run build && electron .",
+    "dist:win": "npm run build && electron-builder --win --x64 --publish never"
+  },
+  "build": {
+    "appId": "pt.grandehotel.jogo",
+    "productName": "Grande Hotel",
+    "directories": {
+      "output": "release",
+      "buildResources": "desktop/build"
+    },
+    "files": [
+      "dist/**/*",
+      "!node_modules/**/*",
+      "package.json"
+    ],
+    "electronLanguages": [
+      "pt-PT",
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "desktop/build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Grande Hotel",
+      "installerLanguages": [
+        "pt_PT"
+      ],
+      "language": "2070",
+      "artifactName": "GrandeHotel-Instalador-${version}.exe",
+      "deleteAppDataOnUninstall": false
+    }
+  },
+  "devDependencies": {
+    "@ant-design/icons": "^6.3.4",
+    "@fastify/static": "^11.0.0",
+    "@fontsource/atkinson-hyperlegible-next": "^6.0.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "antd": "^6.7.5",
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "fastify": "^5.12.10",
+    "lucide-react": "^1.97.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

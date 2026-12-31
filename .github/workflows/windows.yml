@@ -1,0 +1,36 @@
+name: Instalador Windows
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  instalador:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run dist:win
+      - name: Instalar e abrir o jogo
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem release/GrandeHotel-Instalador-*.exe).FullName
+          $dir = "$env:RUNNER_TEMP\GrandeHotel"
+          Start-Process $setup -ArgumentList '/S', "/D=$dir" -Wait
+          $p = Start-Process "$dir\Grande Hotel.exe" -ArgumentList '--teste' -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'O jogo não terminou o teste.' }
+          if ($p.ExitCode -ne 0) { throw "O jogo falhou com o código $($p.ExitCode)." }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GrandeHotel-Instalador
+          path: release/GrandeHotel-Instalador-*.exe

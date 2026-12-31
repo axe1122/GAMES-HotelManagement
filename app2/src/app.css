@@ -1,0 +1,11 @@
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.4rem; padding: .6rem 1.2rem; background: var(--surface); border-bottom: 2px solid var(--line); }
+.bar strong { font-size: 1.3rem; } .bar .cash { margin-left: auto; }
+.bar .neg, .neg { color: var(--bad); }
+.content { padding: 1.2rem; display: flex; flex-direction: column; gap: 1.2rem; max-width: 100rem; }
+.content h2 { margin: 0; font-size: 1.6rem; } .content h3 { margin: 0; font-size: 1.2rem; } .content p { margin: 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; align-items: stretch; }
+.grid.big { grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); }
+.stack { display: grid; gap: .7rem; } .muted { color: var(--ink2); }
+.line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1rem; }
+.ant-table { font-variant-numeric: tabular-nums; }
+.fac { display: flex; flex-direction: column; gap: .5rem; height: 100%; } .fac .ant-tag { align-self: start; } .fac .ant-btn { margin-top: auto; align-self: start; }

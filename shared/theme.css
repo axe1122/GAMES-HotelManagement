@@ -1,0 +1,54 @@
+@import '@fontsource/atkinson-hyperlegible-next/400.css';
+@import '@fontsource/atkinson-hyperlegible-next/600.css';
+@import '@fontsource/atkinson-hyperlegible-next/700.css';
+
+/* Texto sempre a 7:1 ou mais sobre o fundo. Cada estado tem cor, ícone, padrão e palavra. */
+:root {
+  --font: 'Atkinson Hyperlegible Next', 'Segoe UI', system-ui, sans-serif;
+  color-scheme: dark;
+  --page: #0d1216; --surface: #161e24; --raised: #222d35;
+  --ink: #f6f3ea; --ink2: #c9d2d6; --line: #6c7f8b; --hair: #34424c;
+  --good: #7fdc8f; --bad: #ffa399;
+  --st-livre: #161e24; --st-livre-ink: #f6f3ea;
+  --st-ocupado: #8cc8ff; --st-ocupado-ink: #06182a;
+  --st-sujo: #ffc24a; --st-sujo-ink: #241600;
+  --st-limpeza: #58d6b8; --st-limpeza-ink: #00231b;
+  --st-fora: #ff8f85; --st-fora-ink: #2e0400;
+  --hatch: rgb(0 0 0 / 0.16);
+  --chart-1: #338ced; --chart-2: #e76624; --focus: #ffe066;
+}
+:root[data-theme='claro'] {
+  color-scheme: light;
+  --page: #eaeff1; --surface: #ffffff; --raised: #dfe7ea;
+  --ink: #0b1920; --ink2: #33434b; --line: #62727b; --hair: #c5d0d5;
+  --good: #0a5a1c; --bad: #931414;
+  --st-livre: #ffffff; --st-livre-ink: #0b1920;
+  --st-ocupado: #0b4a8a; --st-ocupado-ink: #ffffff;
+  --st-sujo: #ffc83d; --st-sujo-ink: #241600;
+  --st-limpeza: #a5e6d6; --st-limpeza-ink: #00231b;
+  --st-fora: #9c1717; --st-fora-ink: #ffffff;
+  --hatch: rgb(0 0 0 / 0.13);
+  --chart-1: #257de0; --chart-2: #f47230; --focus: #b3009e;
+}
+:root[data-contrast='sim'] { --page: #000; --surface: #000; --raised: #1c1c1c; --ink: #fff; --ink2: #fff; --line: #fff; --hair: #9a9a9a; --st-livre: #000; --st-livre-ink: #fff; }
+:root[data-theme='claro'][data-contrast='sim'] { --page: #fff; --surface: #fff; --raised: #e6e6e6; --ink: #000; --ink2: #000; --line: #000; --hair: #555; --st-livre: #fff; --st-livre-ink: #000; }
+
+* { box-sizing: border-box; }
+html { font-size: calc(18px * var(--scale, 1)); }
+body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font); line-height: 1.45; }
+:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+
+.chart { margin: 0; }
+.chart figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .3rem 1rem; margin-bottom: .5rem; }
+.chart .legend { display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; color: var(--ink2); }
+.chart .legend i { display: inline-block; width: 1rem; height: 1rem; border-radius: 3px; margin-right: .4rem; vertical-align: -.12em; }
+.chart .plot { position: relative; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart svg text { fill: var(--ink2); font-family: var(--font); font-variant-numeric: tabular-nums; }
+.chart .tip { position: absolute; top: 0; pointer-events: none; background: var(--ink); color: var(--page); border-radius: 6px; padding: .35rem .7rem; font-weight: 600; white-space: nowrap; z-index: 2; }
+.chart .tip span { display: block; }
+.chart .toggle { background: none; border: 0; color: var(--ink); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: .3rem; }
+.chart .tbl { max-height: 16rem; overflow: auto; }
+.chart table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.chart th, .chart td { text-align: right; padding: .3rem .6rem; border-bottom: 1px solid var(--hair); }
+.chart th:first-child, .chart td:first-child { text-align: left; }
