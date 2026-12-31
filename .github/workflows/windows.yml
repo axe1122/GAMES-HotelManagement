@@ -39,7 +39,10 @@ jobs:
           $exe = "$dir\Grande Hotel.exe"
           # A cópia instalada passa a procurar versões neste computador, em vez de no GitHub.
           Set-Content "$dir\resources\app-update.yml" "provider: generic`nurl: http://127.0.0.1:8123/`nupdaterCacheDirName: grande-hotel-updater"
-          $web = Start-Process python -ArgumentList '-m', 'http.server', '8123', '--bind', '127.0.0.1', '--directory', 'release-teste' -PassThru
+          $web = Start-Process python -ArgumentList '-m', 'http.server', '8123', '--bind', '127.0.0.1', '--directory', 'release-teste' -PassThru -RedirectStandardError servidor.txt
+          $up = $false
+          foreach ($i in 1..30) { try { Invoke-WebRequest http://127.0.0.1:8123/latest.yml -TimeoutSec 2 | Out-Null; $up = $true; break } catch { Start-Sleep 1 } }
+          if (-not $up) { Get-Content servidor.txt; throw 'O servidor de ensaio não arrancou.' }
           Start-Process $exe -ArgumentList '--teste-atualizacao' -RedirectStandardError erros.txt
           $ok = $false
           foreach ($i in 1..60) {
@@ -47,7 +50,7 @@ jobs:
             if ((Test-Path $exe) -and (Get-Item $exe).VersionInfo.ProductVersion -like '99.0.0*') { $ok = $true; break }
           }
           Stop-Process -Id $web.Id
-          if (-not $ok) { Get-Content erros.txt; throw 'A atualização não foi instalada.' }
+          if (-not $ok) { Get-Content erros.txt, servidor.txt; throw 'A atualização não foi instalada.' }
           # O jogo tem de voltar a abrir sozinho.
           foreach ($i in 1..20) { if (Get-Process 'Grande Hotel' -ErrorAction SilentlyContinue) { exit 0 }; Start-Sleep 1 }
           throw 'O jogo não voltou a abrir depois de atualizar.'
