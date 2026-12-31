@@ -16,7 +16,7 @@ export function view(g: Game): GameView {
   const day = dayOf(g), t = timeOf(g), d = dateOf(day);
   const need = staffNeed(g);
   const guests = reservations.filter((r) => r.status === 'hospedado').sort((a, b) => a.roomId! - b.roomId!);
-  const rooms = g.rooms.map((r) => ({ ...r, status: statusOf(r), side: side(r), quiet: quiet(r), freeDays: r.oooUntil ? r.oooUntil - day : 0 }));
+  const rooms = g.rooms.map((r) => ({ ...r, status: statusOf(r), side: side(g, r), quiet: quiet(g, r), freeDays: r.oooUntil ? r.oooUntil - day : 0 }));
   const count = (s: RoomStatus) => rooms.filter((r) => r.status === s).length;
   const occupied = count('ocupado');
   const roomRev = sum(guests.map((r) => r.rate));

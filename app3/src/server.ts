@@ -9,6 +9,7 @@ import { newGame, tick } from './sim.ts';
 import { ACTIONS, Refused } from './actions.ts';
 import { view } from './view.ts';
 import { timeOf } from './core.ts';
+import { migrate, readConfig } from './config.ts';
 
 const DEFAULT_PREFS: Prefs = { theme: 'escuro', fontScale: 1, contrast: false, calm: false, sound: true };
 
@@ -84,12 +85,13 @@ export async function startServer(opts: { dataDir: string; webDir: string; port?
   });
 
   const idParam = { type: 'object', required: ['id'], properties: { id: { type: 'string', pattern: '^[0-9a-f-]{36}$' } } };
-  app.post<{ Body: { name: string; city: Game['city']; difficulty: Game['difficulty'] } }>('/api/games', {
+  app.post<{ Body: { name: string; city: Game['city']; difficulty: Game['difficulty']; config?: unknown } }>('/api/games', {
     schema: { body: { type: 'object', required: ['name', 'city', 'difficulty'], properties: {
-      name: { type: 'string', minLength: 1, maxLength: 40 }, city: { enum: Object.keys(CITY) }, difficulty: { enum: Object.keys(DIFFICULTY) } } } },
+      name: { type: 'string', minLength: 1, maxLength: 40 }, city: { enum: Object.keys(CITY) }, difficulty: { enum: Object.keys(DIFFICULTY) }, config: { type: 'object' } } } },
   }, async (req) => {
+    const cfg = readConfig(req.body.config, req.body.difficulty);
     save();
-    game = newGame(randomUUID(), req.body.name.trim() || 'Grande Hotel', req.body.city, req.body.difficulty, randomInt(2 ** 31));
+    game = newGame(randomUUID(), req.body.name.trim() || 'Grande Hotel', req.body.city, req.body.difficulty, randomInt(2 ** 31), cfg);
     save(); push();
     return { ok: true };
   });
@@ -98,7 +100,7 @@ export async function startServer(opts: { dataDir: string; webDir: string; port?
       save();
       const s = read<{ game: Game }>(fileOf(req.params.id));
       if (s?.game?.version !== 1) throw new Refused('Não foi possível abrir este jogo.');
-      game = s.game;
+      game = migrate(s.game);
     }
     game.speed = 0; savedDay = Math.floor(game.minute / 1440); push();
     return { ok: true };

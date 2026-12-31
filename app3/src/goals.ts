@@ -14,7 +14,7 @@ export const GOALS: { id: string; title: string; text: string; reward: number; c
   { id: 'adr', title: 'Preço de respeito', text: 'Fechar uma noite com preço médio (ADR) acima de 140 €.', reward: 4000, check: (g) => last(g)?.adr > 140 && last(g).sold >= 10 },
   { id: 'rep75', title: 'Nome feito', text: 'Chegar a 75 pontos de reputação.', reward: 5000, check: (g) => g.reputation >= 75 },
   { id: 'gop', title: 'Mês de ouro', text: 'Somar 30 000 € de resultado operacional em 30 dias.', reward: 8000, check: (g) => sum(month(g).map((d) => d.gop)) >= 30000 },
-  { id: 'piso4', title: 'Mais um andar', text: 'Abrir o 4.º piso.', reward: 8000, check: (g) => g.rooms.length >= 32 },
+  { id: 'piso4', title: 'Mais um andar', text: 'Construir um piso novo.', reward: 8000, check: (g) => g.floorsBuilt > 0 },
   { id: 'estrela4', title: 'Quatro estrelas', text: 'Passar na inspeção das quatro estrelas.', reward: 15000, check: (g) => g.stars >= 4 },
   { id: 'rico', title: 'Contas em ordem', text: 'Ter 150 000 € em caixa e nenhuma dívida.', reward: 10000, check: (g) => g.cash >= 150000 && g.loan === 0 },
   { id: 'ano', title: 'Um ano à frente da casa', text: 'Dirigir o hotel durante 365 dias.', reward: 20000, check: (g) => dayOf(g) >= 365 },

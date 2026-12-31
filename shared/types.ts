@@ -97,6 +97,9 @@ export interface Game {
   seed: number; nextId: number;
   minute: number; speed: 0 | 1 | 2 | 3;
   cash: number; loan: number; stars: number; reputation: number;
+  perFloor: number; // quartos por piso: 4, 6 ou 8
+  market: number; // procura base, proporcional ao tamanho configurado
+  floorsBuilt: number;
   rooms: Room[]; reservations: Reservation[]; staff: Staff[]; candidates: Staff[];
   facilities: Record<FacilityId, Facility>;
   floorBuild: { floor: number; readyDay: number } | null;
@@ -110,6 +113,17 @@ export interface Game {
   objectives: string[];
   negativeDays: number; rescues: number; over: boolean;
 }
+
+/** Configuração do hotel. Ao criar um jogo usa-se inteira; a meio, só o que mudou. */
+export interface HotelConfig {
+  rooms: Record<RoomType, number>;
+  perFloor: number;
+  comfort: number; // 0 = misto (1 e 2)
+  staff: Record<Role, number>;
+  cash: number; reputation: number; stars: number;
+  facilities: Record<FacilityId, boolean>;
+}
+export type ConfigChange = Partial<Omit<HotelConfig, 'staff' | 'facilities'>> & { staff?: Partial<HotelConfig['staff']>; facilities?: Partial<HotelConfig['facilities']>; name?: string };
 
 export interface Prefs {
   theme: 'claro' | 'escuro';

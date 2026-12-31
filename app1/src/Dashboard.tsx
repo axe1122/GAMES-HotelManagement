@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { AlertTriangle, ArrowRight, CheckCircle2 } from 'lucide-react';
 import type { GameView, RoomStatus } from '../../shared/types.ts';
 import { ROLE, STATUS, eur, num, pct, plural, signed } from '../../shared/labels.ts';
@@ -65,7 +66,7 @@ function Todo({ g, go, openRoom }: { g: GameView; go: (t: Tab) => void; openRoom
 function Building({ g, openRoom }: { g: GameView; openRoom: (id: number) => void }) {
   const floors = [...new Set(g.rooms.map((r) => r.floor))].sort((a, b) => b - a);
   return (
-    <div className="building" role="group" aria-label="Edifício, piso a piso">
+    <div className="building" style={{ '--n': g.perFloor } as CSSProperties} role="group" aria-label="Edifício, piso a piso">
       {g.floorBuild && <div className="fl site"><span>{g.floorBuild.floor}.º</span><p>Em construção. Abre daqui a {plural(g.floorBuild.readyDay - g.day, 'dia', 'dias')}.</p></div>}
       {floors.map((f) => <div className="fl" key={f}><span>{f}.º</span>
         {g.rooms.filter((r) => r.floor === f).map((r) => { const I = STATUS_ICON[r.status]; return (

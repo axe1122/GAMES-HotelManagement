@@ -8,7 +8,7 @@ export function Settings({ g, run, prefs }: { g: GameView; run: Run; prefs: Pref
   const Row = ({ label, on, set }: { label: string; on: boolean; set: (v: boolean) => void }) => <label className="line"><span>{label}</span><Switch aria-label={label} checked={on} onChange={set} /></label>;
   return (
     <>
-      <h2>Definições</h2>
+      <h2>Visão e ritmo</h2>
       <div className="grid big">
         <Card title="Visão e som"><div className="stack">
           <div>Tema</div><Segmented<Prefs['theme']> value={prefs.theme} onChange={(v) => setPrefs({ theme: v })} options={[{ value: 'escuro', label: 'Escuro' }, { value: 'claro', label: 'Claro' }]} />

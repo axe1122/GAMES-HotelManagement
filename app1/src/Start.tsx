@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Customize, resolve, type Draft } from './Customize.tsx';
 import { Eye, Trash2 } from 'lucide-react';
 import type { CityId, Difficulty, Snapshot } from '../../shared/types.ts';
 import { CITY, DIFFICULTY, eur } from '../../shared/labels.ts';
@@ -10,6 +11,7 @@ export function Start({ snap, onVision }: { snap: Snapshot; onVision: () => void
   const [name, setName] = useState('');
   const [city, setCity] = useState<CityId>('lisboa');
   const [diff, setDiff] = useState<Difficulty>('descontraido');
+  const [cfg, setCfg] = useState<Draft>({});
   const [remove, setRemove] = useState<string | null>(null);
   const [error, setError] = useState('');
   const go = async (p: Promise<{ ok: boolean; message: string }>) => { const r = await p; if (!r.ok) setError(r.message); };
@@ -20,8 +22,8 @@ export function Start({ snap, onVision }: { snap: Snapshot; onVision: () => void
       <div className="facade" aria-hidden>{Array.from({ length: 60 }, (_, i) => <i key={i} className={(i * 7 + (i >> 2) * 5) % 11 < 5 ? 'on' : ''} />)}</div>
       <main>
         <h1>Grande Hotel</h1>
-        <p className="lead">Um hotel de 24 quartos, uma equipa de sete e as chaves na sua mão.</p>
-        {error && <p className="alert" role="alert">{error}</p>}
+        <p className="lead">Um hotel com quartos por encher, uma equipa à espera e as chaves na sua mão.</p>
+        {error && !form && <p className="alert" role="alert">{error}</p>}
         {!form && <>
           <ul className="saves">{snap.saves.map((s) => (
             <li key={s.id}>
@@ -34,12 +36,14 @@ export function Start({ snap, onVision }: { snap: Snapshot; onVision: () => void
           </ul>
           <button className="btn" onClick={() => setCreating(true)}>Abrir um hotel novo</button>
         </>}
-        {form && <form onSubmit={(e) => { e.preventDefault(); void go(api('POST', '/games', { name: name.trim() || 'Hotel Miradouro', city, difficulty: diff })); }}>
+        {form && <form onSubmit={(e) => { e.preventDefault(); void go(api('POST', '/games', { name: name.trim() || 'Hotel Miradouro', city, difficulty: diff, config: resolve(cfg, diff) })); }}>
           <label className="field"><span>Nome do hotel</span><input value={name} maxLength={40} placeholder="Hotel Miradouro" onChange={(e) => setName(e.target.value)} /></label>
           <fieldset><legend>Onde fica</legend><div className="cards">{(Object.keys(CITY) as CityId[]).map((c) =>
             <label key={c}><input type="radio" name="city" checked={city === c} onChange={() => setCity(c)} /><strong>{CITY[c].name}</strong><span>{CITY[c].text}</span></label>)}</div></fieldset>
           <fieldset><legend>Dificuldade</legend><div className="cards">{(Object.keys(DIFFICULTY) as Difficulty[]).map((c) =>
             <label key={c}><input type="radio" name="diff" checked={diff === c} onChange={() => setDiff(c)} /><strong>{DIFFICULTY[c].name}</strong><span>{DIFFICULTY[c].text}</span></label>)}</div></fieldset>
+          <Customize draft={cfg} set={setCfg} diff={diff} />
+          {error && <p className="alert" role="alert">{error}</p>}
           <div className="row"><button className="btn">Receber as chaves</button>{snap.saves.length > 0 && <button type="button" className="btn quiet" onClick={() => setCreating(false)}>Voltar</button>}</div>
         </form>}
         <button className="btn quiet" onClick={onVision}><Eye aria-hidden />Visão e som</button>

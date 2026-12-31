@@ -9,7 +9,8 @@ type Run = (t: string, p?: object) => Promise<unknown>;
 
 export function Plan({ g, room, setRoom, run }: { g: GameView; room: number | null; setRoom: (id: number | null) => void; run: Run }) {
   const floors = [...new Set(g.rooms.map((r) => r.floor))].sort((a, b) => a - b);
-  const [floor, setFloor] = useState(room ? Math.floor(room / 100) : 1);
+  const [chosen, setFloor] = useState(room ? Math.floor(room / 100) : 1);
+  const floor = Math.min(chosen, floors.length); // o edifício pode ter encolhido
   const rooms = g.rooms.filter((r) => r.floor === floor);
   const sel = rooms.find((r) => r.id === room);
   const n = (s: RoomStatus) => rooms.filter((r) => r.status === s).length;
@@ -36,10 +37,10 @@ export function Plan({ g, room, setRoom, run }: { g: GameView; room: number | nu
 }
 
 const W = 270, H = 250, COR = 84, CORE = 120;
-const roomX = (p: number) => { const c = p % 4; return c * W + (c > 1 ? CORE : 0); };
 
 function FloorSvg({ rooms, g, sel, onSel }: { rooms: VRoom[]; g: GameView; sel: number | null; onSel: (id: number) => void }) {
-  const total = W * 4 + CORE;
+  const half = g.perFloor / 2, lift = Math.ceil(half / 2), L = lift * W, total = W * half + CORE;
+  const roomX = (p: number) => { const c = p % half; return c * W + (c >= lift ? CORE : 0); };
   return (
     <svg viewBox={`-8 -40 ${total + 16} ${H * 2 + COR + 80}`} role="group" aria-label={`Planta do ${rooms[0].floor}.º piso`}>
       <defs>
@@ -49,13 +50,13 @@ function FloorSvg({ rooms, g, sel, onSel }: { rooms: VRoom[]; g: GameView; sel: 
       <text className="cap" x={total / 2} y={-14}>Frente, com vista</text>
       <text className="cap" x={total / 2} y={H * 2 + COR + 30}>Traseiras</text>
       <rect className="floorbase" x={0} y={0} width={total} height={H * 2 + COR} />
-      <text className="cap" x={W} y={H + COR / 2 + 9}>Corredor</text><text className="cap" x={W * 3 + CORE} y={H + COR / 2 + 9}>Corredor</text>
+      <text className="cap" x={L / 2} y={H + COR / 2 + 9}>Corredor</text><text className="cap" x={(L + CORE + total) / 2} y={H + COR / 2 + 9}>Corredor</text>
       <g className="core">
-        <rect x={W * 2 + 10} y={H - 74} width={CORE - 20} height={74} /><path d={`M${W * 2 + 10},${H - 74}l${CORE - 20},74m0,-74l-${CORE - 20},74`} /><text className="cap" x={W * 2 + CORE / 2} y={H - 90}>Elevador</text>
-        <rect x={W * 2 + 10} y={H + COR} width={CORE - 20} height={90} />{[1, 2, 3, 4, 5].map((i) => <path key={i} d={`M${W * 2 + 10},${H + COR + i * 15}h${CORE - 20}`} />)}<text className="cap" x={W * 2 + CORE / 2} y={H + COR + 120}>Escadas</text>
+        <rect x={L + 10} y={H - 74} width={CORE - 20} height={74} /><path d={`M${L + 10},${H - 74}l${CORE - 20},74m0,-74l-${CORE - 20},74`} /><text className="cap" x={L + CORE / 2} y={H - 90}>Elevador</text>
+        <rect x={L + 10} y={H + COR} width={CORE - 20} height={90} />{[1, 2, 3, 4, 5].map((i) => <path key={i} d={`M${L + 10},${H + COR + i * 15}h${CORE - 20}`} />)}<text className="cap" x={L + CORE / 2} y={H + COR + 120}>Escadas</text>
       </g>
       {rooms.map((r) => {
-        const x = roomX(r.pos), top = r.pos < 4, y = top ? 0 : H + COR;
+        const x = roomX(r.pos), top = r.pos < half, y = top ? 0 : H + COR;
         const res = g.guests.find((q) => q.id === r.resId);
         const I = STATUS_ICON[r.status];
         const line = res ? res.name.split(' ').slice(-1)[0] : r.oooUntil ? plural(r.freeDays, 'dia', 'dias') : r.issue ? 'Avaria' : '';
@@ -73,7 +74,7 @@ function FloorSvg({ rooms, g, sel, onSel }: { rooms: VRoom[]; g: GameView; sel: 
             <text className="no" x={x + 20} y={y + (top ? 160 : 62)}>{r.id}</text>
             <text className="stt" x={x + 20} y={y + (top ? 195 : 97)}>{STATUS[r.status]}</text>
             <text className="who" x={x + 20} y={y + (top ? 229 : 130)}>{line}</text>
-            <I x={x + 128} y={y + (top ? 119 : 21)} width={46} height={46} strokeWidth={2.2} aria-hidden />
+            <I x={x + (r.id > 999 ? 150 : 128)} y={y + (top ? 119 : 21)} width={46} height={46} strokeWidth={2.2} aria-hidden />
             {r.issue && r.resId !== null && <STATUS_ICON.fora x={x + 128} y={y + (top ? 170 : 72)} width={36} height={36} aria-hidden />}
           </g>
         );

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BookOpen, Briefcase, ConciergeBell, Eye, FastForward, LayoutDashboard, LogOut, Map as MapIcon, Moon, Pause, Play, SkipForward, Sun, Trophy } from 'lucide-react';
+import { Settings2, BookOpen, Briefcase, ConciergeBell, Eye, FastForward, LayoutDashboard, LogOut, Map as MapIcon, Moon, Pause, Play, SkipForward, Sun, Trophy } from 'lucide-react';
 import type { GameView, Prefs } from '../../shared/types.ts';
 import { eur, num, pct, signed } from '../../shared/labels.ts';
 import { act, api, setPrefs, useClockKeys, useSnapshot } from '../../shared/client.ts';
@@ -67,6 +67,7 @@ export function App() {
           </button>
         ))}
         <a href="/gestao/"><Briefcase aria-hidden />Gestão</a>
+        <a href="/gestao/#configurar"><Settings2 aria-hidden />Configurar hotel</a>
         <div className="foot">
           <button onClick={() => setPrefs({ theme: snap.prefs.theme === 'escuro' ? 'claro' : 'escuro' })}>
             {snap.prefs.theme === 'escuro' ? <><Sun aria-hidden />Tema claro</> : <><Moon aria-hidden />Tema escuro</>}

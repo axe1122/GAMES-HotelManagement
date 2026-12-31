@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, App as AntApp, Button, ConfigProvider, Drawer, Empty, Grid, Layout, Menu, Segmented, theme } from 'antd';
-import { ApartmentOutlined, BankOutlined, EyeOutlined, HomeOutlined, MenuOutlined, PauseOutlined, ShopOutlined, TagOutlined, TeamOutlined } from '@ant-design/icons';
+import { ApartmentOutlined, BankOutlined, EyeOutlined, HomeOutlined, MenuOutlined, PauseOutlined, ShopOutlined, SlidersOutlined, TagOutlined, TeamOutlined } from '@ant-design/icons';
 import ptPT from 'antd/locale/pt_PT';
 import type { GameView, Prefs } from '../../shared/types.ts';
 import { eur } from '../../shared/labels.ts';
@@ -11,6 +11,7 @@ import { Rooms } from './Rooms.tsx';
 import { Team } from './Team.tsx';
 import { Facilities } from './Facilities.tsx';
 import { Settings } from './Settings.tsx';
+import { Configure } from './Configure.tsx';
 
 export type Run = (type: string, payload?: object) => Promise<boolean>;
 const PAGES = [
@@ -19,7 +20,8 @@ const PAGES = [
   { key: 'quartos', icon: <ApartmentOutlined />, label: 'Quartos' },
   { key: 'equipa', icon: <TeamOutlined />, label: 'Equipa' },
   { key: 'instalacoes', icon: <ShopOutlined />, label: 'Instalações' },
-  { key: 'definicoes', icon: <EyeOutlined />, label: 'Definições' },
+  { key: 'configurar', icon: <SlidersOutlined />, label: 'Configurar hotel' },
+  { key: 'definicoes', icon: <EyeOutlined />, label: 'Visão e ritmo' },
 ];
 
 /** Mesmas cores do front-end principal, passadas ao Ant Design. */
@@ -101,6 +103,7 @@ function Office({ g, prefs }: { g: GameView; prefs: Prefs }) {
           {page === 'quartos' && <Rooms {...props} />}
           {page === 'equipa' && <Team {...props} />}
           {page === 'instalacoes' && <Facilities {...props} />}
+          {page === 'configurar' && <Configure {...props} />}
           {page === 'definicoes' && <Settings {...props} prefs={prefs} />}
         </Layout.Content>
       </Layout>

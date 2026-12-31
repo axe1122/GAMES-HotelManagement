@@ -1,11 +1,12 @@
 import type { FacilityId, Game, RoomType } from '../../shared/types.ts';
-import { ROOM_TYPE, eur, plural } from '../../shared/labels.ts';
+import { LIMITS, ROOM_TYPE, eur, plural } from '../../shared/labels.ts';
 import { FAC, UPGRADE_FACTOR } from './data.ts';
-import { TYPES, addMod, clamp, dayOf, freeOn, log, oooOn, post, prefMet, resOf, roomOf } from './core.ts';
+import { Refused, TYPES, addMod, clamp, dayOf, freeOn, log, oooOn, post, prefMet, resOf, roomOf } from './core.ts';
 import { canHost, fixIssue, settle, tick } from './sim.ts';
 import { resolveEvent } from './events.ts';
+import { configure, readChange } from './config.ts';
 
-export class Refused extends Error {}
+export { Refused };
 const no = (m: string): never => { throw new Refused(m); };
 const spend = (g: Game, v: number) => { if (g.cash < v) no(`Faltam ${eur(v - g.cash)} em caixa.`); };
 
@@ -16,7 +17,7 @@ export const TRAIN_COST = 400;
 export const loanMax = (g: Game) => 50000 * g.stars;
 export const floorCost = (g: Game) => {
   const top = Math.max(...g.rooms.map((r) => r.floor));
-  return top >= 6 ? null : 60000 + (top - 3) * 25000;
+  return top >= LIMITS.floors ? null : Math.round((Math.max(40000, 60000 + (top - 3) * 25000) * g.perFloor) / 8);
 };
 
 type P = Record<string, unknown>;
@@ -37,6 +38,7 @@ function works(g: Game, p: P, days: number, cost: number, reason: string) {
 }
 
 export const ACTIONS: Record<string, (g: Game, p: P) => string> = {
+  configure(g, p) { return configure(g, readChange(p.config)); },
   speed(g, p) { g.speed = clamp(Math.round(n(p, 'value')), 0, 3) as Game['speed']; return ''; },
   skip(g) {
     if (g.event) no('Há uma decisão à sua espera.');
@@ -58,7 +60,7 @@ export const ACTIONS: Record<string, (g: Game, p: P) => string> = {
     const r = room(g, p);
     if (res.status !== 'espera') no('Esse hóspede já foi instalado.');
     if (!canHost(res, r)) no('Esse quarto não está pronto ou é pequeno para o grupo.');
-    const liked = prefMet(res, r);
+    const liked = prefMet(g, res, r);
     settle(g, res, r);
     if (liked) post(g, 'outros', 10);
     return liked ? `${res.name} ficou no ${r.id}, tal como tinha pedido. Deixou 10 € de gorjeta.` : `${res.name} ficou no quarto ${r.id}.`;

@@ -1,5 +1,9 @@
 import type { Game, Ledger, LedgerKey, LogEntry, Reservation, Role, Room, RoomType, Segment, Staff } from '../../shared/types.ts';
+import { neededStaff } from '../../shared/labels.ts';
 import { BASE_PRICE, CITIES, DIFF, FACILITIES, MARKET_WAGE, ROLES, STAFF_FIRST, STAFF_LAST, TYPES } from './data.ts';
+
+/** Pedido recusado, com uma explicação para quem joga. */
+export class Refused extends Error {}
 
 export const DAY = 1440;
 const START = Date.UTC(2027, 2, 1); // uma segunda-feira de março
@@ -58,19 +62,22 @@ export const addMod = (g: Game, m: Omit<Game['modifiers'][number], 'until'>, day
 };
 export const rep = (g: Game, d: number) => { g.reputation = clamp(g.reputation + d, 1, 99); };
 
-export const side = (r: Room): 'frente' | 'traseiras' => (r.pos < 4 ? 'frente' : 'traseiras');
-/** O elevador fica ao centro do corredor, junto às posições 1, 2, 5 e 6. */
-export const quiet = (r: Room) => r.pos % 4 === 0 || r.pos % 4 === 3;
+export const side = (g: Game, r: Room): 'frente' | 'traseiras' => (r.pos < g.perFloor / 2 ? 'frente' : 'traseiras');
+/** O elevador fica a meio do corredor; são sossegados os quartos que não lhe ficam encostados. */
+export const quiet = (g: Game, r: Room) => {
+  const half = g.perFloor / 2, col = r.pos % half, lift = Math.ceil(half / 2);
+  return col !== lift - 1 && col !== lift;
+};
 export const roomOf = (g: Game, id: number | null) => g.rooms.find((r) => r.id === id);
 export const resOf = (g: Game, id: number | null) => g.reservations.find((r) => r.id === id);
 export const oooOn = (r: Room, day: number) => r.oooUntil !== null && day < r.oooUntil;
 
-export function prefMet(res: Reservation, r: Room) {
+export function prefMet(g: Game, res: Pick<Reservation, 'pref'>, r: Room) {
   switch (res.pref) {
     case 'andar_alto': return r.floor >= 3;
     case 'andar_baixo': return r.floor === 1;
-    case 'sossego': return quiet(r);
-    case 'frente': return side(r) === 'frente';
+    case 'sossego': return quiet(g, r);
+    case 'frente': return side(g, r) === 'frente';
     default: return false;
   }
 }
@@ -81,14 +88,7 @@ export const efficiency = (s: Staff) => (0.7 + 0.1 * s.skill) * (0.65 + (0.5 * s
 export const power = (g: Game, role: Role) => sum(team(g, role).map(efficiency));
 export function staffNeed(g: Game): Record<Role, number> {
   const guests = sum(g.reservations.filter((r) => r.status === 'hospedado').map((r) => r.party));
-  // Mais estrelas, mais serviço por quarto. Limpeza: 12-16 quartos por pessoa e turno é a norma do setor.
-  const n = g.rooms.length * (1 + 0.2 * (g.stars - 2));
-  return {
-    rececao: Math.ceil(n / 13),
-    limpeza: Math.ceil(n / 13),
-    manutencao: Math.max(1, Math.round(n / 30)),
-    restauracao: Math.max(1, Math.ceil((guests * (1 + 0.2 * (g.stars - 2))) / (has(g, 'restaurante') ? 11 : 22))),
-  };
+  return neededStaff(g.rooms.length, g.stars, guests, has(g, 'restaurante'));
 }
 export function makePerson(g: Game, role: Role, skill = int(g, 1, 5)): Staff {
   const wage = Math.round(MARKET_WAGE[role] * (0.82 + skill * 0.065) * between(g, 0.95, 1.08));
@@ -136,7 +136,7 @@ export function available(g: Game, t: RoomType, arrive: number, nights: number) 
 }
 export const appeal = (g: Game, s: Segment) => sum(FACILITIES.filter((f) => has(g, f.id)).map((f) => f.appeal[s] ?? 0));
 export const dailyDemand = (g: Game) =>
-  15.5 * DIFF[g.difficulty].demand * CITIES[g.city].demand *
+  15.5 * g.market * DIFF[g.difficulty].demand * CITIES[g.city].demand *
   (0.4 + (0.95 * g.reputation) / 100) * (0.8 + 0.1 * g.stars) *
   (1 + sum(FACILITIES.filter((f) => has(g, f.id)).map((f) => f.demand))) *
   (1 + 0.35 * (1 - Math.exp(-g.policy.marketing / 120))) *

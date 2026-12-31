@@ -1,6 +1,6 @@
 import { Button, Card, Tag } from 'antd';
 import type { GameView } from '../../shared/types.ts';
-import { eur, plural } from '../../shared/labels.ts';
+import { LIMITS, eur, plural } from '../../shared/labels.ts';
 import type { Run } from './App.tsx';
 
 export function Facilities({ g, run }: { g: GameView; run: Run }) {
@@ -10,8 +10,8 @@ export function Facilities({ g, run }: { g: GameView; run: Run }) {
     <>
       <h2>Instalações</h2>
       <div className="grid">
-        <Card title={g.floorBuild ? `${g.floorBuild.floor}.º piso` : top >= 6 ? 'Edifício completo' : `Construir o ${top + 1}.º piso`}><div className="fac">
-          <p>Oito quartos novos, já com conforto 3. Vai precisar de mais equipa.</p>
+        <Card title={g.floorBuild ? `${g.floorBuild.floor}.º piso` : top >= LIMITS.floors ? 'Edifício completo' : `Construir o ${top + 1}.º piso`}><div className="fac">
+          <p>Mais {g.perFloor} quartos, já com conforto 3. Vai precisar de mais equipa.</p>
           {g.floorBuild ? <Tag>Abre daqui a {plural(g.floorBuild.readyDay - g.day, 'dia', 'dias')}</Tag> : g.floorCost !== null && <Button type="primary" disabled={g.cash < g.floorCost} onClick={() => run('floor')}>Construir, {eur(g.floorCost)}</Button>}
         </div></Card>
         {g.catalogue.map((c) => { const f = g.facilities[c.id]; return (

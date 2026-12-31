@@ -91,7 +91,7 @@ export const EVENTS: Ev[] = [
       { label: 'Procurar o dono', detail: '60 € em telefonemas e portes.', cost: 60, run: (g) => { post(g, 'fixos', -60); rep(g, 2); return 'O dono chorou ao telefone e contou a história a toda a gente. A reputação subiu 2 pontos.'; } },
       { label: 'Guardar no cofre', detail: 'Espera que alguém ligue.', run: (g) => { if (rnd(g) < 0.5) { rep(g, 1); return 'Ligaram dois dias depois. Tudo acabou bem.'; } return 'Ninguém ligou. O cofre tem agora um anel, três dentaduras e um saxofone.'; } },
     ] },
-  { id: 'elevador', title: 'O elevador parou', w: 1.1, text: () => 'O elevador parou entre o 1.º e o 2.º piso. Lá dentro estão um casal, um contabilista e uma mala de rodas.',
+  { id: 'elevador', title: 'O elevador parou', w: 1.1, when: (g) => g.rooms.some((r) => r.floor > 1), text: () => 'O elevador parou entre o 1.º e o 2.º piso. Lá dentro estão um casal, um contabilista e uma mala de rodas.',
     choices: [
       { label: 'Assistência urgente', detail: '480 €, a funcionar numa hora.', cost: 480, run: (g) => { post(g, 'manutencao', -480); return 'Saíram todos ilesos. O casal e o contabilista vão jantar juntos.'; } },
       { label: 'Assistência normal', detail: '180 €. Dois dias de escadas.', cost: 180, run: (g) => { post(g, 'manutencao', -180); allGuests(g, -6); return 'Os hóspedes do piso de cima descobriram músculos novos. E escreveram sobre isso.'; } },
@@ -116,7 +116,7 @@ export const EVENTS: Ev[] = [
       { label: 'Chamar trabalho temporário', detail: '420 € por hoje.', cost: 420, run: (g) => { post(g, 'pessoal', -420); return 'Os substitutos aprenderam o caminho para a lavandaria à terceira.'; } },
       { label: 'Aguentar com quem há', detail: 'Moral mais baixo e quartos mais lentos.', run: (g) => { mood(g, -12); return 'Aguentaram. Houve chá de limão para todos.'; } },
     ] },
-  { id: 'fantasma', title: 'O fantasma do segundo piso', w: 0.7, text: () => 'Corre o boato de que o 2.º piso é assombrado por um antigo hóspede que nunca fez o check-out.',
+  { id: 'fantasma', title: 'O fantasma do segundo piso', w: 0.7, when: (g) => g.rooms.some((r) => r.floor > 1), text: () => 'Corre o boato de que o 2.º piso é assombrado por um antigo hóspede que nunca fez o check-out.',
     choices: [
       { label: 'Aproveitar a história', detail: 'Visitas noturnas guiadas: 200 € a montar.', cost: 200, run: (g) => { post(g, 'marketing', -200); addMod(g, { key: 'fantasma', label: 'Visitas ao piso assombrado', demand: 0.15 }, 12); return 'As visitas esgotam. A procura sobe 15 % durante doze dias.'; } },
       { label: 'Desmentir', detail: 'Sem custos.', run: () => 'O desmentido foi lido por catorze pessoas e, dizem, por uma alma.' },

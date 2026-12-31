@@ -1,7 +1,7 @@
 {
   "name": "grande-hotel",
   "productName": "Grande Hotel",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Simulador de gestão hoteleira para Windows",
   "author": "Grande Hotel",
   "private": true,

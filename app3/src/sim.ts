@@ -1,6 +1,6 @@
-import type { CityId, DayRecord, Difficulty, Game, Reservation, Room, RoomType, Segment } from '../../shared/types.ts';
-import { CAPACITY, TYPE_RANK, eur } from '../../shared/labels.ts';
-import { CITIES, CLEAN_MIN, DIFF, FAC, FACILITIES, GRIPE, ISSUES, MARKET_WAGE, PEOPLE, PRAISE, SEG, STAY_CLEAN_MIN } from './data.ts';
+import type { CityId, DayRecord, Difficulty, Game, HotelConfig, Pref, Reservation, Room, RoomType, Segment } from '../../shared/types.ts';
+import { CAPACITY, TYPE_RANK, defaultConfig, eur, roomTotal } from '../../shared/labels.ts';
+import { CITIES, CLEAN_MIN, DIFF, FAC, FACILITIES, GRIPE, ISSUES, MARKET_WAGE, PEOPLE, PRAISE, ROLES, SEG, STAY_CLEAN_MIN } from './data.ts';
 import {
   DAY, addMod, appeal, available, avgLevel, between, clamp, dailyDemand, dayOf, dowOf, efficiency, emptyLedger, has, int, log, makePerson,
   marketBase, marketPrice, modSum, oooOn, pick, poisson, post, power, prefMet, quote, refreshCandidates, rep, resOf, rnd, roomOf, seasonDemand,
@@ -15,26 +15,28 @@ export function makeRoom(floor: number, pos: number, type: RoomType, level: numb
   return { id: floor * 100 + pos + 1, floor, pos, type, level, condition, state: 'limpo', work: 0, priority: false, resId: null, issue: null, oooUntil: null, oooReason: null };
 }
 
-export function newGame(id: string, name: string, city: CityId, difficulty: Difficulty, seed: number): Game {
+/** Distribui os quartos pelos pisos: Standard em baixo, suites VIP no topo. */
+export const layout = (rooms: Record<RoomType, number>, perFloor: number) =>
+  (['standard', 'familiar', 'superior', 'suite'] as const).flatMap((t) => Array<RoomType>(rooms[t]).fill(t))
+    .map((type, i) => ({ type, floor: Math.floor(i / perFloor) + 1, pos: i % perFloor }));
+
+export function newGame(id: string, name: string, city: CityId, difficulty: Difficulty, seed: number, cfg: HotelConfig = defaultConfig(difficulty)): Game {
+  const total = roomTotal(cfg.rooms);
   const g: Game = {
     version: 1, id, name, city, difficulty, seed, nextId: 1, minute: 8 * 60, speed: 0,
-    cash: DIFF[difficulty].cash, loan: 0, stars: 2, reputation: 55,
+    cash: cfg.cash, loan: 0, stars: cfg.stars, reputation: cfg.reputation,
+    perFloor: cfg.perFloor, market: total / 24, floorsBuilt: 0,
     rooms: [], reservations: [], staff: [], candidates: [],
-    facilities: Object.fromEntries(FACILITIES.map((f) => [f.id, { built: false, readyDay: null }])) as Game['facilities'],
+    facilities: Object.fromEntries(FACILITIES.map((f) => [f.id, { built: cfg.facilities[f.id], readyDay: null }])) as Game['facilities'],
     floorBuild: null,
     policy: { prices: { standard: 0, superior: 0, familiar: 0, suite: 0 }, dynamic: true, overbooking: 0, ota: true, marketing: 20, autoReception: true, dailyReport: true },
     modifiers: [], event: null, lastEventDay: 0, recentEvents: [], report: null,
     today: emptyLedger(), counters: { arrivals: 0, departures: 0, lost: 0, walked: 0, guests: 0, served: 0, reviews: 0 },
     history: [], reviews: [], log: [], objectives: [], negativeDays: 0, rescues: 0, over: false,
   };
-  const layout: RoomType[][] = [
-    Array<RoomType>(8).fill('standard'),
-    ['familiar', 'standard', 'standard', 'familiar', 'standard', 'standard', 'standard', 'standard'],
-    ['suite', 'superior', 'superior', 'suite', 'superior', 'superior', 'superior', 'superior'],
-  ];
-  layout.forEach((row, f) => row.forEach((t, p) => g.rooms.push(makeRoom(f + 1, p, t, f === 2 ? 2 : 1 + (p % 2), int(g, 68, 92)))));
-  for (const [role, skills] of [['rececao', [3, 2]], ['limpeza', [3, 2]], ['manutencao', [3]], ['restauracao', [3, 2]]] as const)
-    for (const s of skills) g.staff.push(makePerson(g, role, s));
+  for (const { floor, pos, type } of layout(cfg.rooms, cfg.perFloor))
+    g.rooms.push(makeRoom(floor, pos, type, cfg.comfort || (type === 'superior' || type === 'suite' ? 2 : 1 + (pos % 2)), int(g, 68, 92)));
+  for (const role of ROLES) for (let i = 0; i < cfg.staff[role]; i++) g.staff.push(makePerson(g, role, i % 2 ? 2 : 3));
   for (const t of ['standard', 'superior', 'familiar', 'suite'] as const) g.policy.prices[t] = Math.round(marketBase(g, t));
   refreshCandidates(g);
   // O hotel já vinha a funcionar: hóspedes instalados e uma carteira de reservas.
@@ -44,7 +46,7 @@ export function newGame(id: string, name: string, city: CityId, difficulty: Diff
     res.arrive = -1; res.nights = int(g, 1, 4) + 1;
     settle(g, res, r); g.reservations.push(res);
   }
-  for (let i = 0; i < 85; i++) tryBooking(g);
+  for (let i = 0; i < 85 * g.market; i++) tryBooking(g);
   startDay(g);
   log(g, 'marco', `Assumiu a direção do ${name}. A equipa espera instruções.`);
   return g;
@@ -52,6 +54,8 @@ export function newGame(id: string, name: string, city: CityId, difficulty: Diff
 const segmentsFor = (t: RoomType): Segment[] => (t === 'familiar' ? ['familia'] : t === 'suite' ? ['romantico'] : ['negocios', 'lazer', 'romantico']);
 
 // ---- Reservas ----
+/** Só se pede o que o edifício tem. */
+const possiblePrefs = (g: Game) => (['andar_alto', 'andar_baixo', 'sossego', 'frente'] as Pref[]).filter((pref) => g.rooms.some((r) => prefMet(g, { pref }, r)));
 function makeReservation(g: Game, segment: Segment, arrive: number, type: RoomType): Reservation {
   const country = weighted(g, Object.fromEntries(Object.entries(PEOPLE).map(([k, v]) => [k, v.w])));
   const p = PEOPLE[country];
@@ -62,7 +66,7 @@ function makeReservation(g: Game, segment: Segment, arrive: number, type: RoomTy
     channel: segment === 'negocios' && rnd(g) < 0.5 ? 'empresa' : g.policy.ota && rnd(g) < 0.6 ? 'ota' : 'direto',
     arrive, nights: pick(g, s.nights), rate: 0, status: 'reservado',
     arriveMin: int(g, 84, 129) * 10, leaveMin: int(g, 48, 72) * 10, waited: 0, roomId: null, satisfaction: 64, causes: {},
-    pref: rnd(g) < 0.4 ? pick(g, ['andar_alto', 'andar_baixo', 'sossego', 'frente']) : null, vip: rnd(g) < 0.03,
+    pref: rnd(g) < 0.4 ? pick(g, possiblePrefs(g)) : null, vip: rnd(g) < 0.03,
   };
 }
 
@@ -111,7 +115,7 @@ export function settle(g: Game, res: Reservation, room: Room) {
   please(res, 'preco', clamp((1 - res.rate / marketPrice(g, res.type, Math.max(0, res.arrive))) * 45, -20, 10));
   please(res, 'equipa', (power(g, 'rececao') / staffNeed(g).rececao - 0.9) * 8);
   please(res, 'geral', between(g, -6, 6) + modSum(g, 'satisfaction'));
-  if (prefMet(res, room)) please(res, 'preferencia', 9);
+  if (prefMet(g, res, room)) please(res, 'preferencia', 9);
   if (diff > 0) please(res, 'oferta', 6);
   if (diff < 0) please(res, 'quarto', -14);
   g.counters.arrivals++;
@@ -124,10 +128,12 @@ function autoRoom(g: Game, res: Reservation): Room | undefined {
   const same = ok.filter((r) => r.type === res.type);
   // A receção nem sempre se lembra dos pedidos: só os bons funcionários acertam.
   const best = Math.max(0, ...team(g, 'rececao').map((s) => s.skill));
-  if (same.length) return (rnd(g) < best * 0.12 && same.find((r) => prefMet(res, r))) || same[0];
+  if (same.length) return (rnd(g) < best * 0.12 && same.find((r) => prefMet(g, res, r))) || same[0];
   if (res.waited < 60) return undefined; // espera que limpem um quarto da categoria certa
   const rank = TYPE_RANK[res.type];
-  return ok.sort((a, b) => Math.abs(TYPE_RANK[a.type] - rank - 0.1) - Math.abs(TYPE_RANK[b.type] - rank - 0.1))[0];
+  // Não dar um quarto já prometido para as noites seguintes, a não ser em último recurso.
+  const safe = ok.filter((r) => available(g, r.type, res.arrive, res.nights));
+  return (safe.length || res.waited < 240 ? safe : ok).sort((a, b) => Math.abs(TYPE_RANK[a.type] - rank - 0.1) - Math.abs(TYPE_RANK[b.type] - rank - 0.1))[0];
 }
 
 function checkout(g: Game, res: Reservation) {
@@ -162,10 +168,10 @@ function startDay(g: Game) {
   }
   if (g.floorBuild && day >= g.floorBuild.readyDay) {
     const f = g.floorBuild.floor;
-    const row: RoomType[] = ['suite', 'superior', 'superior', 'familiar', 'standard', 'superior', 'standard', 'superior'];
-    row.forEach((t, p) => g.rooms.push(makeRoom(f, p, t, 3, 100)));
-    g.floorBuild = null;
-    log(g, 'marco', `O ${f}.º piso abriu, com oito quartos novos.`);
+    const row: RoomType[] = ['suite', 'superior', 'familiar', 'superior', 'standard', 'superior', 'standard', 'superior'];
+    row.slice(0, g.perFloor).forEach((t, p) => g.rooms.push(makeRoom(f, p, t, 3, 100)));
+    g.floorBuild = null; g.floorsBuilt++;
+    log(g, 'marco', `O ${f}.º piso abriu, com ${g.perFloor} quartos novos.`);
   }
   for (const s of g.staff) if (s.trainingUntil !== null && day >= s.trainingUntil) {
     s.trainingUntil = null; s.skill = Math.min(5, s.skill + 1); s.morale = Math.min(100, s.morale + 8);

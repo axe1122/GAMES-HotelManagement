@@ -31,10 +31,10 @@ export const CITIES: Record<CityId, City> = {
   },
 };
 
-export const DIFF: Record<Difficulty, { cash: number; patience: number; demand: number; rescues: number }> = {
-  descontraido: { cash: 90000, patience: 0.6, demand: 1.12, rescues: Infinity },
-  equilibrado: { cash: 50000, patience: 1, demand: 1, rescues: 2 },
-  exigente: { cash: 25000, patience: 1.3, demand: 0.92, rescues: 1 },
+export const DIFF: Record<Difficulty, { patience: number; demand: number; rescues: number }> = {
+  descontraido: { patience: 0.6, demand: 1.12, rescues: Infinity },
+  equilibrado: { patience: 1, demand: 1, rescues: 2 },
+  exigente: { patience: 1.3, demand: 0.92, rescues: 1 },
 };
 
 export const SEG: Record<Segment, { nights: number[]; lead: number; types: Partial<Record<RoomType, number>>; dow: number[]; party: number[] }> = {

@@ -1,10 +1,10 @@
 # Grande Hotel
 
-Simulador de gestão hoteleira para Windows, em português. Um hotel de 24 quartos, uma equipa de sete pessoas e um caminho de duas a cinco estrelas.
+Simulador de gestão hoteleira para Windows, em português. Escolha o tamanho do hotel e da equipa e faça o caminho até às cinco estrelas.
 
 ## Instalar
 
-1. Descarregue `GrandeHotel-Instalador-1.0.0.exe` (separador **Actions** do GitHub, última execução de "Instalador Windows", secção *Artifacts*).
+1. Descarregue `GrandeHotel-Instalador-….exe` (separador **Actions** do GitHub, última execução de "Instalador Windows", secção *Artifacts*).
 2. Abra o ficheiro e siga os passos. Não precisa de permissões de administrador.
 3. O instalador não tem assinatura digital, por isso o Windows pode mostrar "O Windows protegeu o seu PC". Escolha **Mais informações** e depois **Executar mesmo assim**.
 
@@ -16,6 +16,7 @@ O jogo funciona sem internet e guarda-se sozinho em `%APPDATA%\Grande Hotel`.
 - **Planta**: cada piso desenhado, com o estado de cada quarto. Escolher um quarto mostra quem lá está.
 - **Receção**: atribuir quartos a quem chega. Acertar no pedido do hóspede vale satisfação e gorjeta.
 - **Gestão**: finanças, preços, remodelações, equipa e novas instalações.
+- **Configurar hotel**: número de quartos por categoria (incluindo suites VIP), quartos por piso, empregados, instalações, dinheiro, reputação e estrelas. Está disponível ao criar o hotel ("Personalizar o hotel") e a meio do jogo. O máximo são 96 quartos: 12 pisos de 8.
 - De vez em quando surge um acontecimento que pede uma decisão. O tempo pára até responder.
 
 Teclado: espaço pausa; `1`, `2` e `3` mudam a velocidade; `Ctrl` com `+` ou `-` aproxima o ecrã; `F11` ecrã inteiro.
