@@ -33,7 +33,8 @@ jobs:
       - name: Atualizar de facto para uma versão seguinte
         shell: pwsh
         run: |
-          npx electron-builder --win --x64 --publish never -c.extraMetadata.version=99.0.0 -c.directories.output=release-teste
+          npx electron-builder --win --x64 --publish never '-c.extraMetadata.version=99.0.0' '-c.directories.output=release-teste'
+          if ($LASTEXITCODE -ne 0) { throw 'Não foi possível gerar a versão de ensaio.' }
           $dir = "$env:RUNNER_TEMP\GrandeHotel"
           $exe = "$dir\Grande Hotel.exe"
           # A cópia instalada passa a procurar versões neste computador, em vez de no GitHub.
