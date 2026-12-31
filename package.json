@@ -1,7 +1,7 @@
 {
   "name": "grande-hotel",
   "productName": "Grande Hotel",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Simulador de gestão hoteleira para Windows",
   "author": "Grande Hotel",
   "private": true,
@@ -35,6 +35,7 @@
       "pt-PT",
       "en-US"
     ],
+    "publish": { "provider": "github", "owner": "axe1122", "repo": "GAMES-HotelManagement" },
     "win": {
       "target": [
         "nsis"
@@ -67,6 +68,7 @@
     "antd": "^6.7.5",
     "electron": "^45.8.3",
     "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.11",
     "esbuild": "^0.28.2",
     "fastify": "^5.12.10",
     "lucide-react": "^1.97.0",

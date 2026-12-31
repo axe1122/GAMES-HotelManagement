@@ -158,4 +158,10 @@ export interface GameView extends Omit<Game, 'seed' | 'nextId' | 'recentEvents' 
   floorCost: number | null;
 }
 
-export interface Snapshot { game: GameView | null; prefs: Prefs; saves: SaveInfo[] }
+export interface UpdateState {
+  current: string;
+  status: 'parado' | 'procurar' | 'descarregar' | 'pronta' | 'atual' | 'erro';
+  version?: string; percent?: number;
+}
+/** `update` é nulo fora da aplicação instalada, por exemplo no navegador. */
+export interface Snapshot { game: GameView | null; prefs: Prefs; saves: SaveInfo[]; update: UpdateState | null }

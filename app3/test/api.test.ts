@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startServer } from '../src/server.ts';
-import type { Snapshot } from '../../shared/types.ts';
+import type { Snapshot, UpdateState } from '../../shared/types.ts';
 
 test('criar, jogar, guardar, reabrir e apagar', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'hotel-'));
@@ -34,5 +34,25 @@ test('criar, jogar, guardar, reabrir e apagar', async () => {
     assert.deepEqual((await state()).game, before);
     assert.equal((await req('DELETE', `/api/games/${before.id}`)).status, 200);
     assert.equal((await state()).saves.length, 0);
+  } finally { await s.close(); rmSync(dir, { recursive: true }); }
+});
+
+test('atualizações: estado visível e instalação só quando está pronta', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'hotel-'));
+  const web = join(dir, 'web');
+  for (const a of ['app1', 'app2']) mkdirSync(join(web, a), { recursive: true });
+  const calls: string[] = [];
+  let state: UpdateState = { current: '1.0.0', status: 'parado' };
+  const s = await startServer({ dataDir: join(dir, 'dados'), webDir: web, updates: {
+    get: () => state, subscribe: () => {}, check: () => { calls.push('procurar'); }, install: async () => { calls.push('instalar'); } } });
+  const post = (p: string) => fetch(s.url + p, { method: 'POST' });
+  try {
+    assert.equal((await post('/api/update/check')).status, 200);
+    assert.equal((await post('/api/update/install')).status, 409);
+    state = { current: '1.0.0', status: 'pronta', version: '1.1.0' };
+    assert.deepEqual(((await (await fetch(s.url + '/api/state')).json()) as Snapshot).update, state);
+    assert.equal((await post('/api/update/install')).status, 200);
+    await new Promise((r) => setTimeout(r, 400));
+    assert.deepEqual(calls, ['procurar', 'instalar']);
   } finally { await s.close(); rmSync(dir, { recursive: true }); }
 });

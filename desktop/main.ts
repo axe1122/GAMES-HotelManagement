@@ -1,5 +1,6 @@
 import { BrowserWindow, Menu, app, dialog, shell } from 'electron';
 import { join } from 'node:path';
+import { createUpdates } from './updates.ts';
 import { startServer, type HotelServer } from '../app3/src/server.ts';
 
 let server: HotelServer | null = null;
@@ -17,7 +18,8 @@ else {
 
 async function open() {
   // A API corre dentro da aplicação e só responde neste computador.
-  server = await startServer({ dataDir: app.getPath('userData'), webDir: join(__dirname, '..') });
+  const updates = createUpdates(async () => { const s = server; server = null; await s?.close(); });
+  server = await startServer({ dataDir: app.getPath('userData'), webDir: join(__dirname, '..'), updates });
   const { origin } = new URL(server.url);
   Menu.setApplicationMenu(Menu.buildFromTemplate([{ label: 'Ver', submenu: [
     { role: 'zoomIn', label: 'Aproximar', accelerator: 'CmdOrCtrl+Plus' }, { role: 'zoomIn', visible: false, accelerator: 'CmdOrCtrl+=' },
@@ -28,6 +30,9 @@ async function open() {
   win.webContents.on('will-navigate', (e, url) => { if (new URL(url).origin !== origin) e.preventDefault(); });
   win.once('ready-to-show', () => { win?.maximize(); win?.show(); });
   await win.loadURL(server.url);
+  // Usado nos testes: instala a atualização assim que chega, sem esperar por um clique.
+  if (process.argv.includes('--teste-atualizacao')) updates.onReady(() => void updates.install());
+  if (!process.argv.includes('--teste')) updates.start();
   // Verificação automática do pacote: abre, confirma que a página desenhou e sai.
   if (process.argv.includes('--teste')) {
     const text = (await win.webContents.executeJavaScript('new Promise(r => setTimeout(() => r(document.body.innerText), 3000))')) as string;

@@ -4,9 +4,11 @@ Simulador de gestão hoteleira para Windows, em português. Escolha o tamanho do
 
 ## Instalar
 
-1. Descarregue `GrandeHotel-Instalador-….exe` (separador **Actions** do GitHub, última execução de "Instalador Windows", secção *Artifacts*).
+1. Descarregue o `GrandeHotel-Instalador-….exe` da [versão mais recente](https://github.com/axe1122/GAMES-HotelManagement/releases/latest).
 2. Abra o ficheiro e siga os passos. Não precisa de permissões de administrador.
 3. O instalador não tem assinatura digital, por isso o Windows pode mostrar "O Windows protegeu o seu PC". Escolha **Mais informações** e depois **Executar mesmo assim**.
+
+Só é preciso fazer isto uma vez. Ao abrir, o jogo procura versões novas no GitHub, descarrega-as e instala-as quando quiser ou ao sair.
 
 O jogo funciona sem internet e guarda-se sozinho em `%APPDATA%\Grande Hotel`.
 
@@ -36,6 +38,10 @@ Tema escuro e tema claro, quatro tamanhos de texto, contraste máximo, sem anima
 | `shared/` | Tipos, textos, tema e gráficos comuns |
 
 Não usa Docker: obrigaria o jogador a instalá-lo. A API corre dentro da aplicação e só responde no próprio computador.
+
+## Publicar uma versão nova
+
+Suba `version` no `package.json` (`npm version minor --no-git-tag-version`) e envie para o ramo principal. O GitHub testa, gera o instalador, experimenta uma atualização real e só depois publica a versão. Sem subir o número, nada é publicado.
 
 ## Desenvolvimento
 

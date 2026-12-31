@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Alert, App as AntApp, Button, ConfigProvider, Drawer, Empty, Grid, Layout, Menu, Segmented, theme } from 'antd';
 import { ApartmentOutlined, BankOutlined, EyeOutlined, HomeOutlined, MenuOutlined, PauseOutlined, ShopOutlined, SlidersOutlined, TagOutlined, TeamOutlined } from '@ant-design/icons';
 import ptPT from 'antd/locale/pt_PT';
-import type { GameView, Prefs } from '../../shared/types.ts';
+import type { GameView, Prefs, UpdateState } from '../../shared/types.ts';
 import { eur } from '../../shared/labels.ts';
 import { act, useClockKeys, useSnapshot } from '../../shared/client.ts';
 import { Finance } from './Finance.tsx';
@@ -61,7 +61,7 @@ export function App() {
   return (
     <ConfigProvider theme={cfg} locale={ptPT}>
       <AntApp message={{ duration: 5 }}>
-        {snap.game ? <Office g={snap.game} prefs={snap.prefs} /> : <Empty style={{ paddingTop: 120 }} description="Nenhum hotel aberto."><Button type="primary" href="/">Escolher um hotel</Button></Empty>}
+        {snap.game ? <Office g={snap.game} prefs={snap.prefs} update={snap.update} /> : <Empty style={{ paddingTop: 120 }} description="Nenhum hotel aberto."><Button type="primary" href="/">Escolher um hotel</Button></Empty>}
       </AntApp>
     </ConfigProvider>
   );
@@ -69,7 +69,7 @@ export function App() {
 
 const current = () => { const h = location.hash.slice(1); return PAGES.some((p) => p.key === h) ? h : 'financas'; };
 
-function Office({ g, prefs }: { g: GameView; prefs: Prefs }) {
+function Office({ g, prefs, update }: { g: GameView; prefs: Prefs; update: UpdateState | null }) {
   const { message } = AntApp.useApp();
   const wide = Grid.useBreakpoint().lg && prefs.fontScale < 1.5;
   const [page, setPage] = useState(current);
@@ -104,7 +104,7 @@ function Office({ g, prefs }: { g: GameView; prefs: Prefs }) {
           {page === 'equipa' && <Team {...props} />}
           {page === 'instalacoes' && <Facilities {...props} />}
           {page === 'configurar' && <Configure {...props} />}
-          {page === 'definicoes' && <Settings {...props} prefs={prefs} />}
+          {page === 'definicoes' && <Settings {...props} prefs={prefs} update={update} />}
         </Layout.Content>
       </Layout>
     </Layout>

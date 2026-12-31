@@ -3,7 +3,7 @@ import fastifyStatic from '@fastify/static';
 import { randomInt, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Game, Prefs, SaveInfo, Snapshot } from '../../shared/types.ts';
+import type { Game, Prefs, SaveInfo, Snapshot, UpdateState } from '../../shared/types.ts';
 import { CITY, DIFFICULTY } from '../../shared/labels.ts';
 import { newGame, tick } from './sim.ts';
 import { ACTIONS, Refused } from './actions.ts';
@@ -13,9 +13,11 @@ import { migrate, readConfig } from './config.ts';
 
 const DEFAULT_PREFS: Prefs = { theme: 'escuro', fontScale: 1, contrast: false, calm: false, sound: true };
 
+/** Atualizações: só a aplicação de desktop as fornece. */
+export interface Updates { get: () => UpdateState; subscribe: (f: () => void) => void; check: () => void; install: () => Promise<void> }
 export interface HotelServer { app: FastifyInstance; url: string; close: () => Promise<void> }
 
-export async function startServer(opts: { dataDir: string; webDir: string; port?: number; host?: string }): Promise<HotelServer> {
+export async function startServer(opts: { dataDir: string; webDir: string; port?: number; host?: string; updates?: Updates }): Promise<HotelServer> {
   const saves = join(opts.dataDir, 'jogos');
   mkdirSync(saves, { recursive: true });
   const prefsFile = join(opts.dataDir, 'preferencias.json');
@@ -41,12 +43,14 @@ export async function startServer(opts: { dataDir: string; webDir: string; port?
     index.set(game.id, info(game, savedAt));
     savedDay = Math.floor(game.minute / 1440);
   };
-  const snapshot = (): Snapshot => ({ game: game && view(game), prefs, saves: [...index.values()].sort((a, b) => b.savedAt - a.savedAt) });
+  const snapshot = (): Snapshot => ({ game: game && view(game), prefs, saves: [...index.values()].sort((a, b) => b.savedAt - a.savedAt), update: opts.updates?.get() ?? null });
   const push = () => {
     if (!clients.size) return;
     const data = `data: ${JSON.stringify(snapshot())}\n\n`;
     for (const c of clients) c.raw.write(data);
   };
+
+  opts.updates?.subscribe(push);
 
   // Relógio do jogo: só anda com alguém a ver.
   let last = Date.now();
@@ -122,6 +126,13 @@ export async function startServer(opts: { dataDir: string; webDir: string; port?
     if (req.body.type !== 'speed') save();
     push();
     return { ok: true, message };
+  });
+  app.post('/api/update/check', async () => { opts.updates?.check(); return { ok: true }; });
+  app.post('/api/update/install', async () => {
+    if (opts.updates?.get().status !== 'pronta') throw new Refused('Não há nenhuma atualização pronta.');
+    save();
+    setTimeout(() => void opts.updates?.install(), 300); // deixa a resposta chegar ao ecrã
+    return { ok: true };
   });
   app.put<{ Body: Partial<Prefs> }>('/api/prefs', {
     schema: { body: { type: 'object', additionalProperties: false, properties: {

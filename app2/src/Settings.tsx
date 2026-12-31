@@ -1,10 +1,11 @@
 import { Button, Card, Segmented, Space, Switch } from 'antd';
-import type { GameView, Prefs } from '../../shared/types.ts';
+import type { GameView, Prefs, UpdateState } from '../../shared/types.ts';
 import { DIFFICULTY } from '../../shared/labels.ts';
 import { api, setPrefs } from '../../shared/client.ts';
+import { updateBusy, updateText } from '../../shared/updates.ts';
 import type { Run } from './App.tsx';
 
-export function Settings({ g, run, prefs }: { g: GameView; run: Run; prefs: Prefs }) {
+export function Settings({ g, run, prefs, update }: { g: GameView; run: Run; prefs: Prefs; update: UpdateState | null }) {
   const Row = ({ label, on, set }: { label: string; on: boolean; set: (v: boolean) => void }) => <label className="line"><span>{label}</span><Switch aria-label={label} checked={on} onChange={set} /></label>;
   return (
     <>
@@ -23,6 +24,11 @@ export function Settings({ g, run, prefs }: { g: GameView; run: Run; prefs: Pref
           <p className="muted">Dificuldade: {DIFFICULTY[g.difficulty].name}. O jogo guarda-se sozinho.</p>
           <Space><Button onClick={async () => { await api('POST', '/menu'); location.href = '/'; }}>Guardar e voltar ao início</Button></Space>
         </div></Card>
+        {update && <Card title={`Atualizações: versão ${update.current}`}><div className="stack">
+          <p>{updateText(update)}</p>
+          <Space>{update.status === 'pronta' ? <Button type="primary" onClick={() => api('POST', '/update/install')}>Atualizar e reabrir o jogo</Button>
+            : <Button disabled={updateBusy(update)} onClick={() => api('POST', '/update/check')}>Procurar atualizações</Button>}</Space>
+        </div></Card>}
       </div>
     </>
   );

@@ -30,7 +30,49 @@ jobs:
           $p = Start-Process "$dir\Grande Hotel.exe" -ArgumentList '--teste' -PassThru
           if (-not $p.WaitForExit(60000)) { $p.Kill(); throw 'O jogo não terminou o teste.' }
           if ($p.ExitCode -ne 0) { throw "O jogo falhou com o código $($p.ExitCode)." }
+      - name: Atualizar de facto para uma versão seguinte
+        shell: pwsh
+        run: |
+          npx electron-builder --win --x64 --publish never -c.extraMetadata.version=99.0.0 -c.directories.output=release-teste
+          $dir = "$env:RUNNER_TEMP\GrandeHotel"
+          $exe = "$dir\Grande Hotel.exe"
+          # A cópia instalada passa a procurar versões neste computador, em vez de no GitHub.
+          Set-Content "$dir\resources\app-update.yml" "provider: generic`nurl: http://127.0.0.1:8123/`nupdaterCacheDirName: grande-hotel-updater"
+          $web = Start-Process python -ArgumentList '-m', 'http.server', '8123', '--bind', '127.0.0.1', '--directory', 'release-teste' -PassThru
+          Start-Process $exe -ArgumentList '--teste-atualizacao' -RedirectStandardError erros.txt
+          $ok = $false
+          foreach ($i in 1..60) {
+            Start-Sleep 2
+            if ((Test-Path $exe) -and (Get-Item $exe).VersionInfo.ProductVersion -like '99.0.0*') { $ok = $true; break }
+          }
+          Stop-Process -Id $web.Id
+          if (-not $ok) { Get-Content erros.txt; throw 'A atualização não foi instalada.' }
+          # O jogo tem de voltar a abrir sozinho.
+          foreach ($i in 1..20) { if (Get-Process 'Grande Hotel' -ErrorAction SilentlyContinue) { exit 0 }; Start-Sleep 1 }
+          throw 'O jogo não voltou a abrir depois de atualizar.'
       - uses: actions/upload-artifact@v4
         with:
           name: GrandeHotel-Instalador
-          path: release/GrandeHotel-Instalador-*.exe
+          path: |
+            release/GrandeHotel-Instalador-*.exe
+            release/GrandeHotel-Instalador-*.exe.blockmap
+            release/latest.yml
+
+  publicar:
+    needs: instalador
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: GrandeHotel-Instalador
+      - name: Publicar, se a versão for nova
+        run: |
+          tag="v$(sed -n 's/^version: //p' latest.yml)"
+          if gh release view "$tag" >/dev/null 2>&1; then echo "$tag já está publicada."; exit 0; fi
+          gh release create "$tag" GrandeHotel-Instalador-* latest.yml --target "$GITHUB_SHA" --title "Grande Hotel ${tag#v}" --generate-notes

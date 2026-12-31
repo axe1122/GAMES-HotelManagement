@@ -42,7 +42,7 @@ nav [aria-current] { background: var(--ink); color: var(--page); }
 nav [aria-current]:hover { background: var(--ink); }
 nav b { margin-left: auto; min-width: 1.7rem; padding: 0 .45rem; border-radius: 99px; background: var(--st-sujo); color: var(--st-sujo-ink); text-align: center; }
 nav .foot { margin-top: auto; padding-top: 1rem; display: grid; }
-nav .foot button { font-weight: 400; }
+nav .foot > button { font-weight: 400; }
 .shell > main { grid-area: main; container-type: inline-size; overflow: auto; padding: 1.2rem; display: flex; flex-direction: column; gap: 1.2rem; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1.1rem 1.2rem; min-width: 0; }
 .panel > h2 { margin-bottom: .6rem; }
@@ -152,6 +152,11 @@ nav .foot button { font-weight: 400; }
 .goals li { align-items: center; } .goals span { flex: 1; } .goals strong { display: block; font-size: 1.1rem; } .goals b { white-space: nowrap; }
 .checks { display: grid; gap: .5rem; margin-top: .6rem; } .checks li { display: flex; gap: .6rem; align-items: center; }
 .tbl { overflow-x: auto; } .table { width: 100%; border-collapse: collapse; } .table th, .table td { text-align: left; padding: .4rem .8rem .4rem 0; border-bottom: 1px solid var(--hair); }
+
+.update { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; padding-top: 1rem; border-top: 1px solid var(--hair); }
+.btn:disabled { opacity: 1; border-style: dashed; cursor: default; }
+nav .foot .new { background: var(--st-limpeza); color: var(--st-limpeza-ink); font-weight: 700; margin-bottom: .4rem; }
+nav .foot .new:hover { background: var(--st-limpeza); }
 
 /* Configuração inicial */
 .custom { border: 2px solid var(--line); border-radius: 10px; background: var(--surface); }

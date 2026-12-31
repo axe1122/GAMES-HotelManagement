@@ -4,6 +4,7 @@ import { Eye, Trash2 } from 'lucide-react';
 import type { CityId, Difficulty, Snapshot } from '../../shared/types.ts';
 import { CITY, DIFFICULTY, eur } from '../../shared/labels.ts';
 import { api } from '../../shared/client.ts';
+import { UpdatePanel } from './Updates.tsx';
 import { Dialog, Stars } from './ui.tsx';
 
 export function Start({ snap, onVision }: { snap: Snapshot; onVision: () => void }) {
@@ -47,6 +48,7 @@ export function Start({ snap, onVision }: { snap: Snapshot; onVision: () => void
           <div className="row"><button className="btn">Receber as chaves</button>{snap.saves.length > 0 && <button type="button" className="btn quiet" onClick={() => setCreating(false)}>Voltar</button>}</div>
         </form>}
         <button className="btn quiet" onClick={onVision}><Eye aria-hidden />Visão e som</button>
+        {snap.update && <UpdatePanel u={snap.update} />}
       </main>
       {target && <Dialog label="Apagar hotel" onClose={() => setRemove(null)}>
         <h2>Apagar o {target.name}?</h2><p className="story">Os {target.day} dias de jogo perdem-se e não há forma de os recuperar.</p>

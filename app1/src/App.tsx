@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Settings2, BookOpen, Briefcase, ConciergeBell, Eye, FastForward, LayoutDashboard, LogOut, Map as MapIcon, Moon, Pause, Play, SkipForward, Sun, Trophy } from 'lucide-react';
-import type { GameView, Prefs } from '../../shared/types.ts';
+import type { GameView, Prefs, UpdateState } from '../../shared/types.ts';
 import { eur, num, pct, signed } from '../../shared/labels.ts';
 import { act, api, setPrefs, useClockKeys, useSnapshot } from '../../shared/client.ts';
 import { Dialog, Listen, Stars, bell } from './ui.tsx';
+import { InstallButton, UpdatePanel } from './Updates.tsx';
 import { Start } from './Start.tsx';
 import { Dashboard } from './Dashboard.tsx';
 import { Plan } from './Plan.tsx';
@@ -45,7 +46,7 @@ export function App() {
     return r;
   };
   const openRoom = (id: number) => { setRoom(id); setTab('planta'); };
-  const visionDialog = vision && <Vision prefs={snap.prefs} onClose={() => setVision(false)} />;
+  const visionDialog = vision && <Vision prefs={snap.prefs} update={snap.update} onClose={() => setVision(false)} />;
   if (!g) return <><Start snap={snap} onVision={() => setVision(true)} />{visionDialog}</>;
 
   return (
@@ -69,6 +70,7 @@ export function App() {
         <a href="/gestao/"><Briefcase aria-hidden />Gestão</a>
         <a href="/gestao/#configurar"><Settings2 aria-hidden />Configurar hotel</a>
         <div className="foot">
+          {snap.update?.status === 'pronta' && <InstallButton u={snap.update} className="new" />}
           <button onClick={() => setPrefs({ theme: snap.prefs.theme === 'escuro' ? 'claro' : 'escuro' })}>
             {snap.prefs.theme === 'escuro' ? <><Sun aria-hidden />Tema claro</> : <><Moon aria-hidden />Tema escuro</>}
           </button>
@@ -144,7 +146,7 @@ function Report({ g, run }: { g: GameView; run: (t: string, p?: object) => Promi
   );
 }
 
-function Vision({ prefs, onClose }: { prefs: Prefs; onClose: () => void }) {
+function Vision({ prefs, update, onClose }: { prefs: Prefs; update: UpdateState | null; onClose: () => void }) {
   return (
     <Dialog label="Visão e som" onClose={onClose}>
       <h2>Visão e som</h2>
@@ -160,6 +162,7 @@ function Vision({ prefs, onClose }: { prefs: Prefs; onClose: () => void }) {
       <label className="check"><input type="checkbox" checked={prefs.calm} onChange={(e) => setPrefs({ calm: e.target.checked })} />Sem animações</label>
       <label className="check"><input type="checkbox" checked={prefs.sound} onChange={(e) => setPrefs({ sound: e.target.checked })} />Campainha quando alguém chega</label>
       <p className="hint">Teclado: espaço pausa o tempo; 1, 2 e 3 mudam a velocidade; Ctrl com + ou − aproxima o ecrã todo.</p>
+      {update && <UpdatePanel u={update} />}
       <button className="btn" onClick={onClose}>Fechar</button>
     </Dialog>
   );
